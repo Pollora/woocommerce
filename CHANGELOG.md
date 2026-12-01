@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-01
+
+A security backport for projects that stay on 0.2; 0.3.1 contains it too.
+
 ### Security
 
 - A guest with a cart or a WooCommerce session no longer receives a page a shared cache may store. The package marks these responses with the framework's `pollora/route/private_response` filter: a WooCommerce session, including the one the request itself creates (adding to the cart); WooCommerce's cart, session and recently viewed cookies, held by the request or set by the response; the cart, checkout and account pages; and a store in Coming Soon mode seen through its private link. Visitors with none of these are cached as before, and logged-in users are left to the framework. It takes effect with a `pollora/framework` release that has the filter; with an earlier one nothing changes, and those pages are still sent as `public`
