@@ -56,6 +56,28 @@ A project's own `wordpress.plugin_conditions.woocommerce` entries win over these
 
 WooCommerce renders its Coming Soon page itself and exits, which skips Blade. With a view `woocommerce.coming-soon` in your theme (or `woocommerce.coming-soon-store-only` when only the store pages are hidden), the package renders that instead.
 
+## Shared caches
+
+The framework lets a CDN or a reverse proxy store the pages of anonymous visitors, and a guest with a cart is anonymous. Through the framework's `pollora/route/private_response` filter, the package marks as private the response of a guest who:
+
+- has a WooCommerce session, including one the request just created (adding to the cart);
+- holds, or is being sent, one of WooCommerce's cart, session or recently viewed cookies;
+- is on the cart, checkout or account page;
+- sees a store in Coming Soon mode through its private link.
+
+Everyone else is cached as before. This needs a `pollora/framework` release that has the filter; an earlier one never calls it, and **still sends these pages as `public`**: until you upgrade, make your cache skip the cart pages and the requests carrying `woocommerce_items_in_cart` or `wp_woocommerce_session_*`.
+
+What the package cannot see, you mark yourself:
+
+- a currency or location a plugin keeps in a cookie of its own, outside WooCommerce's session;
+- WooCommerce's *Geolocate* default customer location: prices and taxes then follow the visitor's IP address, with no cookie. *Geolocate (with page caching support)* puts the location in the URL and needs nothing.
+
+```php
+add_filter('pollora/route/private_response', fn (bool $private): bool => $private || isset($_COOKIE['my_currency']));
+```
+
+This filter only reaches the pages Pollora's WordPress routes answer. It does not make a cache skip an already stored page: a cache whose key ignores cookies still serves the anonymous copy to a visitor with a cart, so keep your cache's own WooCommerce cookie rules.
+
 ## Events
 
 WooCommerce's actions arrive as Laravel events, in `Pollora\WooCommerce\Events`:

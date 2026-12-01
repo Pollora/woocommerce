@@ -15,5 +15,8 @@ permissions: {}
 jobs:
   harness:
     uses: Pollora/harness/.github/workflows/php-package.yml@v0.1.41
+    with:
+      wordpress-integration: tests/Integration
+      wordpress-plugins: woocommerce
     permissions:
       contents: read
