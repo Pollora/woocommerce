@@ -20,9 +20,11 @@ use Pollora\WooCommerce\Domain\Contracts\WooCommerceIntegrationInterface;
 use Pollora\WooCommerce\Domain\Contracts\WooCommerceServiceInterface;
 use Pollora\WooCommerce\Domain\Services\WooCommerceService;
 use Pollora\WooCommerce\Events\WooCommerceEventDispatcher;
+use Pollora\WooCommerce\Infrastructure\Adapters\WordPressVisitorAdapter;
 use Pollora\WooCommerce\Infrastructure\Adapters\WordPressWooCommerceAdapter;
 use Pollora\WooCommerce\Infrastructure\Contracts\WooCommerceAdapterInterface;
 use Pollora\WooCommerce\Infrastructure\Services\ComingSoonHandler;
+use Pollora\WooCommerce\Infrastructure\Services\PrivateResponseFilter;
 use Pollora\WooCommerce\Infrastructure\Services\WooCommerce;
 use Pollora\WooCommerce\Infrastructure\Services\WooCommerceTemplateResolver;
 
@@ -62,6 +64,22 @@ final class WooCommerceServiceProvider extends ServiceProvider
     {
         $this->executeWooCommerceHooksRegistration();
         $this->app->make(WooCommerceEventDispatcher::class)->registerEvents();
+        $this->registerPrivateResponseFilter();
+    }
+
+    /**
+     * Keep a guest's cart and session out of shared caches.
+     *
+     * The filter exists from the framework release that offers it; before, nothing calls it.
+     */
+    private function registerPrivateResponseFilter(): void
+    {
+        $this->app->make(Filter::class)->add(
+            'pollora/route/private_response',
+            $this->app->make(PrivateResponseFilter::class)->mark(...),
+            10,
+            1
+        );
     }
 
     /**
@@ -163,6 +181,12 @@ final class WooCommerceServiceProvider extends ServiceProvider
         // Register the Coming Soon handler
         $this->app->singleton(ComingSoonHandlerInterface::class, fn (Container $app): ComingSoonHandler => new ComingSoonHandler(
             $app->make(ViewFactory::class)
+        ));
+
+        // What keeps a guest's pages out of shared caches
+        $this->app->singleton(WordPressVisitorAdapter::class, fn (): WordPressVisitorAdapter => new WordPressVisitorAdapter);
+        $this->app->singleton(PrivateResponseFilter::class, fn (Container $app): PrivateResponseFilter => new PrivateResponseFilter(
+            $app->make(WordPressVisitorAdapter::class)
         ));
 
         // Maintain backward compatibility by binding the old class name

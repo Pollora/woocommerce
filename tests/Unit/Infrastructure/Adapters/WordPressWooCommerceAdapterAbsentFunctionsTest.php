@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Brain\Monkey\Functions;
+use Pollora\WooCommerce\Infrastructure\Adapters\WordPressVisitorAdapter;
 use Pollora\WooCommerce\Infrastructure\Adapters\WordPressWooCommerceAdapter;
+use Pollora\WooCommerce\Infrastructure\Services\PrivateResponseFilter;
 
 /*
  * A function Brain Monkey defines stays defined for the rest of the process, so these tests
@@ -30,6 +32,15 @@ describe('WordPressWooCommerceAdapter without WordPress functions', function ():
     test('is not doing ajax', function (): void {
         expect($this->adapter->isDoingAjax())->toBeFalse();
     })->skip(fn (): bool => function_exists('wp_doing_ajax'), 'a random order defined the function first');
+
+    test('marks no response private without WooCommerce', function (): void {
+        $_COOKIE['woocommerce_items_in_cart'] = '1';
+
+        $mark = (new PrivateResponseFilter(new WordPressVisitorAdapter))->mark(false);
+
+        unset($_COOKIE['woocommerce_items_in_cart']);
+        expect($mark)->toBeFalse();
+    })->skip(fn (): bool => function_exists('WC'), 'a random order defined the function first');
 
     test('reports WooCommerce unavailable when only its path constant is defined', function (): void {
         if (! defined('WC_ABSPATH')) {
