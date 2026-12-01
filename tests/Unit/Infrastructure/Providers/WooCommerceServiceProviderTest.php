@@ -166,7 +166,14 @@ describe('WooCommerceServiceProvider', function (): void {
         });
 
         $this->container->instance(Action::class, $action);
-        $this->container->instance(Filter::class, Mockery::mock(Filter::class));
+        $filters = [];
+        $filter = Mockery::mock(Filter::class);
+        $filter->shouldReceive('add')->andReturnUsing(function (string $hook) use (&$filters): HookInterface {
+            $filters[] = $hook;
+
+            return Mockery::mock(HookInterface::class);
+        });
+        $this->container->instance(Filter::class, $filter);
         $this->container->singleton(WooCommerceEventDispatcher::class, fn (): WooCommerceEventDispatcher => new WooCommerceEventDispatcher(Mockery::mock(EventDispatcher::class), $action));
         $this->container->instance(TemplateFinderInterface::class, Mockery::mock(TemplateFinderInterface::class));
         $this->container->instance(ViewFactory::class, Mockery::mock(ViewFactory::class));
@@ -176,7 +183,8 @@ describe('WooCommerceServiceProvider', function (): void {
 
         $this->container->fireBootingCallbacks();
 
-        expect($hooks)->toContain('plugins_loaded', 'woocommerce_order_status_changed');
+        expect($hooks)->toContain('plugins_loaded', 'woocommerce_order_status_changed')
+            ->and($filters)->toBe(['pollora/route/private_response']);
     });
 
     test('registers the dispatcher of the WooCommerce events', function (): void {
