@@ -1,4 +1,6 @@
 {
     "version": 1,
-    "surface": []
+    "surface": {
+        "hook:pollora/route/private_response": "hook"
+    }
 }
