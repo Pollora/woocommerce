@@ -25,6 +25,21 @@ use Pollora\WooCommerce\Infrastructure\Providers\WooCommerceServiceProvider;
 use Pollora\WooCommerce\Infrastructure\Services\WooCommerce;
 use Pollora\WooCommerce\Infrastructure\Services\WooCommerceTemplateResolver;
 
+/**
+ * The session groups the provider excludes. One test defines WC_SESSION_CACHE_GROUP, which stays defined for
+ * the rest of the process: in a random order, the tests that run after it see the renamed group too.
+ *
+ * @return list<mixed>
+ */
+function excludedSessionGroups(): array
+{
+    return [
+        'wc_session_id',
+        'wc_cache_*',
+        ...(defined('WC_SESSION_CACHE_GROUP') ? [constant('WC_SESSION_CACHE_GROUP')] : []),
+    ];
+}
+
 describe('WooCommerceServiceProvider', function (): void {
     beforeEach(function (): void {
         $this->container = new WooCommerceTestContainer;
@@ -36,7 +51,7 @@ describe('WooCommerceServiceProvider', function (): void {
         $this->provider->register();
 
         expect($this->container->get('config')->get('pollora.object-cache.prefetch.exclude_groups'))
-            ->toBe(['wc_session_id', 'wc_cache_*']);
+            ->toBe(excludedSessionGroups());
     });
 
     test('adds to the groups the object cache already excludes, without repeating one', function (): void {
@@ -46,7 +61,7 @@ describe('WooCommerceServiceProvider', function (): void {
         (new WooCommerceServiceProvider($this->container))->register();
 
         expect($this->container->get('config')->get('pollora.object-cache.prefetch.exclude_groups'))
-            ->toBe(['userlogins', 'wc_session_id', 'wc_cache_*']);
+            ->toBe(['userlogins', ...excludedSessionGroups()]);
     });
 
     test('drops what is not a group name from the setting', function (): void {
@@ -55,7 +70,7 @@ describe('WooCommerceServiceProvider', function (): void {
         $this->provider->register();
 
         expect($this->container->get('config')->get('pollora.object-cache.prefetch.exclude_groups'))
-            ->toBe(['userlogins', 'wc_session_id', 'wc_cache_*']);
+            ->toBe(['userlogins', ...excludedSessionGroups()]);
     });
 
     test('replaces a setting that is not a list', function (): void {
@@ -64,7 +79,7 @@ describe('WooCommerceServiceProvider', function (): void {
         $this->provider->register();
 
         expect($this->container->get('config')->get('pollora.object-cache.prefetch.exclude_groups'))
-            ->toBe(['wc_session_id', 'wc_cache_*']);
+            ->toBe(excludedSessionGroups());
     });
 
     test('reports a config binding that is not a repository', function (): void {
@@ -249,7 +264,6 @@ describe('WooCommerceServiceProvider', function (): void {
             ->and($conditions['is_cart'])->toBe('cart');
     });
 
-    // Declared last: a constant stays defined for the rest of the process.
     test('follows a session group the project renamed', function (): void {
         if (! defined('WC_SESSION_CACHE_GROUP')) {
             define('WC_SESSION_CACHE_GROUP', 'my_session_group');
@@ -258,7 +272,7 @@ describe('WooCommerceServiceProvider', function (): void {
         $this->provider->register();
 
         expect($this->container->get('config')->get('pollora.object-cache.prefetch.exclude_groups'))
-            ->toContain('wc_session_id', 'wc_cache_*', constant('WC_SESSION_CACHE_GROUP'));
+            ->toBe(['wc_session_id', 'wc_cache_*', constant('WC_SESSION_CACHE_GROUP')]);
     });
 });
 
