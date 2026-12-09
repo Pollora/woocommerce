@@ -192,6 +192,18 @@ describe('WordPressWooCommerceAdapter', function (): void {
         expect($result)->toBe(['/default/path/', '/custom/path/']);
     });
 
+    test('passes extra arguments given by name to the filter by position, as WordPress reads only positional ones', function (): void {
+        Brain\Monkey\Functions\when('apply_filters')->alias(function (...$args): array {
+            expect($args)->toBe(['pollora/woocommerce/template_paths', 'value', 'one', 'two']);
+
+            return ['filtered'];
+        });
+
+        $result = $this->adapter->applyFilters('pollora/woocommerce/template_paths', 'value', first: 'one', second: 'two');
+
+        expect($result)->toBe(['filtered']);
+    });
+
     test('returns original value when apply_filters not available', function (): void {
         $adapter = new WordPressWooCommerceAdapter;
 
