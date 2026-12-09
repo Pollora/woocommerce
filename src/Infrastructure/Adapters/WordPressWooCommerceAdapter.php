@@ -151,7 +151,7 @@ final class WordPressWooCommerceAdapter implements WooCommerceAdapterInterface
     public function applyFilters(string $hook, mixed $value, mixed ...$args): mixed
     {
         if ($hook !== '' && function_exists('apply_filters')) {
-            return apply_filters($hook, $value, ...$args);
+            return apply_filters($hook, $value, ...array_values($args));
         }
 
         return $value;
