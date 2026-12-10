@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
+## [0.3.2] - 2026-12-10
+
+### Fixed
 
 - The extra arguments of `applyFilters()` are passed to `apply_filters()` by position, as `php-stubs/wordpress-stubs` 7.2.0 requires (it forbids named arguments there). WordPress documents `apply_filters()` as taking no named arguments (`@no-named-arguments`); a caller that passed some now reaches the callbacks by position.
 
